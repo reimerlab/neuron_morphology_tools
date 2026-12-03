@@ -662,6 +662,47 @@ def export_swc_dicts(
 def export_swc_df(G,**kwargs):
     return pd.DataFrame.from_records(export_swc_dicts(G,return_df=True,**kwargs))
 
+from pathlib import Path
+def file_from_dicts(
+    dicts,
+    filename=None,
+    directory="./",
+    filepath = None,
+    seperation_character = ",",
+    verbose = False,
+    verbose_line = False,
+    header = False,
+    comment_header = True,
+    ):
+    """
+    Purpose: Convert list of dictionaries to 
+    a file with one dictionary per line
+    """
+    if filepath is None:
+        filepath = Path(directory) / Path(filename)
+    else:
+        filepath = Path(filepath)
+        
+    filepath = str(filepath.absolute())
+        
+    if verbose:
+        print(f"Writing file to {filepath}")
+
+
+    with open(filepath,"w") as f:
+        if len(dicts)>0 and header:
+            line_to_write = seperation_character.join(list(dicts[0].keys()))+"\n"
+            if comment_header:
+                line_to_write = f"# {line_to_write}"
+            f.write(line_to_write)
+        for i,d in enumerate(dicts):
+            line_to_write = seperation_character.join([str(k) for k in d.values()])+"\n"
+            if verbose_line:
+                print(f"line {i}= {line_to_write}")
+
+            f.write(line_to_write)
+            
+    return filepath
 
 def export_swc_file(
     G,
@@ -671,6 +712,8 @@ def export_swc_file(
     filepath = None,
     verbose = False,
     header =True,
+    comment_header = True,
+    center_on_soma=True,
     verbose_center_point = False,
     return_center_point = False,
     return_node_to_index_map = False,
@@ -685,7 +728,9 @@ def export_swc_file(
         verbose_center_point=verbose_center_point,
         return_center_point=return_center_point,
         return_node_to_index_map = return_node_to_index_map,
-        verbose = False)
+        center_on_soma=center_on_soma,
+        verbose = False,
+        **kwargs)
     
     if return_center_point:
         if return_node_to_index_map:
@@ -707,14 +752,16 @@ def export_swc_file(
     if filename[-4:] != ".swc":
         filename += ".swc"
         
-    return_filepath = fileu.file_from_dicts(
+    return_filepath = file_from_dicts(
         swc_dicts,
         header = header,
+        comment_header=comment_header,
         filename = filename,
         directory = directory,
         filepath = filepath,
         seperation_character=" ",
-        verbose = verbose
+        verbose = verbose,
+        
     )
     if not return_node_to_index_map and not return_center_point:
         return return_filepath
@@ -3313,7 +3360,10 @@ def fix_width_inf_nan(
 
             # do the replacement of all the width values
             G.nodes[n]["width"] =new_width
-            G.nodes[n]["width_new"] = {k:new_width for k in G.nodes[n]["width_new"]}
+            try:
+                G.nodes[n]["width_new"] = {k:new_width for k in G.nodes[n]["width_new"]}
+            except:
+                G.nodes[n]["width_new"] = {k:new_width for k in range(len(G.nodes[n]["width_data"]))}
             G.nodes[n]["width_upstream"] =new_width
             G.nodes[n]["width_downstream"] =new_width
             for k in G.nodes[n]["width_data"]:

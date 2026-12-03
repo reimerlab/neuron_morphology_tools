@@ -68,7 +68,11 @@ def swc_df_from_file(filepath):
     """
     Purpose: To read in a swc file as a dataframe
     """
-    swc = pd.read_csv(filepath, delim_whitespace=True, comment='#',
+    swc = pd.read_csv(
+        filepath, 
+        #delim_whitespace=True,
+        sep='\s+',
+        comment='#',
        names=['n', 'type', 'x', 'y', 'z', 'radius', 'parent'], index_col=False, header=None)
     
     # check that header not already there
